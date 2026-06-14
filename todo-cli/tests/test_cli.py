@@ -246,3 +246,52 @@ def test_list_overdue_marker_not_shown_for_today_due(runner, monkeypatch):
     assert result.exit_code == 0
     assert "[OVERDUE]" not in result.output
     assert "due: 2026-06-14" in result.output
+
+
+# Task 2.4: overdue command tests
+def test_overdue_shows_no_overdue_tasks_when_none(runner, monkeypatch):
+    """期限切れタスクが存在しないとき "No overdue tasks." を表示する（要件4.2）"""
+    monkeypatch.setattr("todo.cli.date", _MockDate)
+    result = runner.invoke(cli, ["overdue"])
+    assert result.exit_code == 0
+    assert "No overdue tasks." in result.output
+
+
+def test_overdue_shows_no_overdue_tasks_when_all_future(runner, monkeypatch):
+    """期限内タスクのみの場合 "No overdue tasks." を表示する（要件4.2）"""
+    monkeypatch.setattr("todo.cli.date", _MockDate)
+    runner.invoke(cli, ["add", "Future task", "--due", "2026-06-15"])
+    result = runner.invoke(cli, ["overdue"])
+    assert result.exit_code == 0
+    assert "No overdue tasks." in result.output
+
+
+def test_overdue_shows_overdue_tasks_only(runner, monkeypatch):
+    """期限切れタスクのみが表示され、期限内タスクは表示されない（要件4.1）"""
+    monkeypatch.setattr("todo.cli.date", _MockDate)
+    runner.invoke(cli, ["add", "Overdue task", "--due", "2026-06-13"])
+    runner.invoke(cli, ["add", "Future task", "--due", "2026-06-15"])
+    result = runner.invoke(cli, ["overdue"])
+    assert result.exit_code == 0
+    assert "Overdue task" in result.output
+    assert "Future task" not in result.output
+    assert "[OVERDUE]" in result.output
+
+
+def test_overdue_does_not_show_done_tasks(runner, monkeypatch):
+    """完了済みタスクは期限切れでも表示されない（要件4.1、_is_overdue の挙動）"""
+    monkeypatch.setattr("todo.cli.date", _MockDate)
+    runner.invoke(cli, ["add", "Done overdue", "--due", "2026-06-13"])
+    runner.invoke(cli, ["done", "1"])
+    result = runner.invoke(cli, ["overdue"])
+    assert result.exit_code == 0
+    assert "No overdue tasks." in result.output
+
+
+def test_overdue_output_format_matches_list(runner, monkeypatch):
+    """overdue コマンドの出力フォーマットが list コマンドと同一である（設計書 overdue command 出力フォーマット）"""
+    monkeypatch.setattr("todo.cli.date", _MockDate)
+    runner.invoke(cli, ["add", "Overdue task", "--due", "2026-06-13"])
+    result = runner.invoke(cli, ["overdue"])
+    assert result.exit_code == 0
+    assert "[ ] 1: Overdue task  due: 2026-06-13 [OVERDUE]" in result.output

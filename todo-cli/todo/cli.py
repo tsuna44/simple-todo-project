@@ -58,6 +58,21 @@ def list_tasks():
         click.echo(line)
 
 
+@cli.command(name="overdue")
+def overdue_tasks():
+    """期限切れタスクを表示する。"""
+    tasks = load()
+    today = date.today()
+    overdue = [t for t in tasks if _is_overdue(t, today)]
+    if not overdue:
+        click.echo("No overdue tasks.")
+        return
+    for t in overdue:
+        status = "x" if t.done else " "
+        line = f"[{status}] {t.id}: {t.title}  due: {t.due_date} [OVERDUE]"
+        click.echo(line)
+
+
 @cli.command()
 @click.argument("task_id", type=int)
 def done(task_id: int):

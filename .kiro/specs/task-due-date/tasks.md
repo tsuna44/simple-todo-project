@@ -32,7 +32,7 @@
   - _Requirements: 2.1, 2.2, 3.1, 3.2, 3.3, 5.2_
   - _Depends: 2.1_
 
-- [ ] 2.4 `overdue` サブコマンドを追加する
+- [x] 2.4 `overdue` サブコマンドを追加する
   - `@cli.command(name="overdue")` で新しいコマンドを定義する
   - `today = date.today()` を取得し、`[t for t in tasks if _is_overdue(t, today)]` で期限切れタスクをフィルタリングする
   - 期限切れタスクが存在する場合、`list` コマンドと同フォーマットで表示する
