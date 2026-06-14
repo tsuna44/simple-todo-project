@@ -295,3 +295,21 @@ def test_overdue_output_format_matches_list(runner, monkeypatch):
     result = runner.invoke(cli, ["overdue"])
     assert result.exit_code == 0
     assert "[ ] 1: Overdue task  due: 2026-06-13 [OVERDUE]" in result.output
+
+
+# Task 3.3: Backward compatibility — JSON without due_date field (Requirement 5)
+def test_backward_compat_no_due_date_in_json(tmp_path, monkeypatch):
+    """due_date フィールドなしの既存データが正常に読み込まれる（要件5.1, 5.2）"""
+    storage_path = tmp_path / "tasks.json"
+    monkeypatch.setenv("TODO_STORAGE", str(storage_path))
+    # due_date フィールドなしの旧形式 JSON を直接配置
+    import json
+    storage_path.write_text(json.dumps([
+        {"id": 1, "title": "Old task", "done": False}
+    ]))
+    runner = CliRunner()
+    result = runner.invoke(cli, ["list"])
+    assert result.exit_code == 0
+    assert "Old task" in result.output
+    assert "[ ] 1: Old task" in result.output  # 従来形式で表示
+    assert "due:" not in result.output  # due_date なし
