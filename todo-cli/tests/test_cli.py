@@ -104,3 +104,47 @@ def test_task_backward_compat_no_due_date_in_dict():
     item = {"id": 1, "title": "Old task", "done": False}
     task = Task(**item)
     assert task.due_date is None
+
+
+# Task 2.1: _is_overdue helper function tests
+from datetime import date as _date
+
+
+def test_is_overdue_past_due_date_returns_true():
+    """期限が今日より前の場合は True を返す（3.1, 3.2）"""
+    from todo.cli import _is_overdue
+    from todo.models import Task
+    task = Task(1, "t", done=False, due_date="2026-06-13")
+    assert _is_overdue(task, _date(2026, 6, 14)) is True
+
+
+def test_is_overdue_today_due_date_returns_false():
+    """期限が今日の場合は猶予ありで False を返す（3.2）"""
+    from todo.cli import _is_overdue
+    from todo.models import Task
+    task = Task(1, "t", done=False, due_date="2026-06-14")
+    assert _is_overdue(task, _date(2026, 6, 14)) is False
+
+
+def test_is_overdue_future_due_date_returns_false():
+    """期限が今日より後の場合は False を返す（3.2）"""
+    from todo.cli import _is_overdue
+    from todo.models import Task
+    task = Task(1, "t", done=False, due_date="2026-06-15")
+    assert _is_overdue(task, _date(2026, 6, 14)) is False
+
+
+def test_is_overdue_no_due_date_returns_false():
+    """due_date が None の場合は False を返す（3.3）"""
+    from todo.cli import _is_overdue
+    from todo.models import Task
+    task = Task(1, "t", done=False, due_date=None)
+    assert _is_overdue(task, _date(2026, 6, 14)) is False
+
+
+def test_is_overdue_done_task_returns_false():
+    """完了済みタスクは期限切れでも False を返す（3.1）"""
+    from todo.cli import _is_overdue
+    from todo.models import Task
+    task = Task(1, "t", done=True, due_date="2026-06-13")
+    assert _is_overdue(task, _date(2026, 6, 14)) is False

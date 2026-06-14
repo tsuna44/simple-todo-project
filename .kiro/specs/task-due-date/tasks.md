@@ -8,7 +8,7 @@
   - _Requirements: 1.1, 1.2, 5.1_
 
 - [ ] 2. CLI コマンドを拡張する
-- [ ] 2.1 OVERDUE 判定ヘルパーを実装する
+- [x] 2.1 OVERDUE 判定ヘルパーを実装する
   - `_is_overdue(task: Task, today: date) -> bool` を `cli.py` にプライベート関数として定義する
   - `task.due_date is None` または `task.done is True` の場合に `False` を返す
   - `date.fromisoformat(task.due_date) < today` の場合に `True` を返す（本日は猶予あり）

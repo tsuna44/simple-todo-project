@@ -1,6 +1,18 @@
 import click
+from datetime import date
 from .models import Task
 from .storage import load, save
+
+
+def _is_overdue(task: Task, today: date) -> bool:
+    """タスクが期限切れかどうかを判定する。
+
+    due_date が None または完了済みの場合は False を返す。
+    due_date が today より前の場合に True を返す（当日は猶予あり）。
+    """
+    if task.due_date is None or task.done:
+        return False
+    return date.fromisoformat(task.due_date) < today
 
 
 @click.group()
