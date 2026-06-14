@@ -49,7 +49,7 @@
   - `pytest` で3テストケースが全てパスすること
   - _Requirements: 1.1, 1.2, 1.3_
 
-- [ ] 3.2 期限日表示と OVERDUE マーカーの統合テストを追加する
+- [x] 3.2 期限日表示と OVERDUE マーカーの統合テストを追加する
   - `monkeypatch.setattr("todo.cli.date", MockDate)` で `date.today()` を固定し、テスト実行日に依存しないようにする
   - 昨日が期限の未完了タスクを `list` したとき `[OVERDUE]` が表示されることを検証する（3.1）
   - 完了済みタスクに `[OVERDUE]` が表示されないことを検証する（3.2）
