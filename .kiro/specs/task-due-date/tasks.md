@@ -23,7 +23,7 @@
   - `todo add "task" --due "2026/07/01"` を実行したとき `exit_code != 0` でエラーメッセージが表示されること
   - _Requirements: 1.1, 1.2, 1.3_
 
-- [ ] 2.3 `list` コマンドに期限日表示と OVERDUE マーカーを追加する
+- [x] 2.3 `list` コマンドに期限日表示と OVERDUE マーカーを追加する
   - `list_tasks` 関数の先頭で `today = date.today()` を取得する
   - 各タスクの出力時に `due_date` が `None` でない場合、末尾に `  due: {due_date}` を追加する
   - `_is_overdue(t, today)` が `True` の場合、`due: {due_date}` の後に ` [OVERDUE]` を追加する

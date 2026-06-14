@@ -47,9 +47,15 @@ def list_tasks():
     if not tasks:
         click.echo("No tasks.")
         return
+    today = date.today()
     for t in tasks:
         status = "x" if t.done else " "
-        click.echo(f"[{status}] {t.id}: {t.title}")
+        line = f"[{status}] {t.id}: {t.title}"
+        if t.due_date is not None:
+            line += f"  due: {t.due_date}"
+            if _is_overdue(t, today):
+                line += " [OVERDUE]"
+        click.echo(line)
 
 
 @cli.command()

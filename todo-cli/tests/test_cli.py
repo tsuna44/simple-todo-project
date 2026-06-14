@@ -186,3 +186,63 @@ def test_add_invalid_due_date_wrong_string_fails(runner):
     result = runner.invoke(cli, ["add", "Task", "--due", "not-a-date"])
     assert result.exit_code != 0
     assert "Invalid value" in result.output or "Error" in result.output
+
+
+# Task 2.3: list command due_date display and OVERDUE marker tests
+from datetime import date as _real_date
+
+
+class _MockDate(_real_date):
+    """date.today() を固定するためのモッククラス。"""
+    _today = _real_date(2026, 6, 14)
+
+    @classmethod
+    def today(cls):
+        return cls._today
+
+
+def test_list_shows_due_date_when_set(runner):
+    """期限日ありタスクのリスト表示に due: YYYY-MM-DD が含まれる（要件2.1）"""
+    runner.invoke(cli, ["add", "Task with due", "--due", "2026-07-01"])
+    result = runner.invoke(cli, ["list"])
+    assert result.exit_code == 0
+    assert "due: 2026-07-01" in result.output
+
+
+def test_list_no_due_date_format_unchanged(runner):
+    """期限日なしタスクのリスト表示形式が変わらない（要件2.2, 5.2）"""
+    runner.invoke(cli, ["add", "No due task"])
+    result = runner.invoke(cli, ["list"])
+    assert result.exit_code == 0
+    assert "[ ] 1: No due task" in result.output
+    assert "due:" not in result.output
+
+
+def test_list_overdue_marker_shown_for_overdue_task(runner, monkeypatch):
+    """昨日が期限の未完了タスクに [OVERDUE] が表示される（要件3.1）"""
+    monkeypatch.setattr("todo.cli.date", _MockDate)
+    runner.invoke(cli, ["add", "Overdue task", "--due", "2026-06-13"])
+    result = runner.invoke(cli, ["list"])
+    assert result.exit_code == 0
+    assert "[OVERDUE]" in result.output
+    assert "due: 2026-06-13" in result.output
+
+
+def test_list_overdue_marker_not_shown_for_done_task(runner, monkeypatch):
+    """完了済みタスクは期限切れでも [OVERDUE] が表示されない（要件3.2）"""
+    monkeypatch.setattr("todo.cli.date", _MockDate)
+    runner.invoke(cli, ["add", "Done overdue", "--due", "2026-06-13"])
+    runner.invoke(cli, ["done", "1"])
+    result = runner.invoke(cli, ["list"])
+    assert result.exit_code == 0
+    assert "[OVERDUE]" not in result.output
+
+
+def test_list_overdue_marker_not_shown_for_today_due(runner, monkeypatch):
+    """本日が期限の未完了タスクに [OVERDUE] が表示されない（要件3.3）"""
+    monkeypatch.setattr("todo.cli.date", _MockDate)
+    runner.invoke(cli, ["add", "Due today", "--due", "2026-06-14"])
+    result = runner.invoke(cli, ["list"])
+    assert result.exit_code == 0
+    assert "[OVERDUE]" not in result.output
+    assert "due: 2026-06-14" in result.output
