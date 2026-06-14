@@ -78,3 +78,29 @@ def test_delete_then_add_increments_id(runner):
     assert "Second" in result.output
     assert "Third" in result.output
     assert "First" not in result.output
+
+
+# Task 1: Task dataclass due_date field tests
+def test_task_due_date_defaults_to_none():
+    from todo.models import Task
+    task = Task(id=1, title="test")
+    assert task.due_date is None
+
+
+def test_task_due_date_accepts_date_string():
+    from todo.models import Task
+    task = Task(id=1, title="test", due_date="2026-07-01")
+    assert task.due_date == "2026-07-01"
+
+
+def test_task_due_date_accepts_none_explicitly():
+    from todo.models import Task
+    task = Task(id=1, title="test", due_date=None)
+    assert task.due_date is None
+
+
+def test_task_backward_compat_no_due_date_in_dict():
+    from todo.models import Task
+    item = {"id": 1, "title": "Old task", "done": False}
+    task = Task(**item)
+    assert task.due_date is None
