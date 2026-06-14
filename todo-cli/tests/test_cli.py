@@ -148,3 +148,41 @@ def test_is_overdue_done_task_returns_false():
     from todo.models import Task
     task = Task(1, "t", done=True, due_date="2026-06-13")
     assert _is_overdue(task, _date(2026, 6, 14)) is False
+
+
+# Task 2.2: --due option on add command
+def test_add_with_due_date_succeeds(runner):
+    """--due オプションで有効な日付を指定した場合、正常に追加される（要件1.1, 1.2）"""
+    result = runner.invoke(cli, ["add", "Buy milk", "--due", "2026-07-01"])
+    assert result.exit_code == 0
+    assert "Added:" in result.output
+
+
+def test_add_with_due_date_persists(runner):
+    """--due で追加されたタスクの due_date がストレージに保存される（要件1.2）"""
+    runner.invoke(cli, ["add", "Buy milk", "--due", "2026-07-01"])
+    from todo.storage import load
+    tasks = load()
+    assert tasks[0].due_date == "2026-07-01"
+
+
+def test_add_without_due_date_due_date_is_none(runner):
+    """--due を省略した場合、due_date は None になる（要件1.3）"""
+    runner.invoke(cli, ["add", "No due task"])
+    from todo.storage import load
+    tasks = load()
+    assert tasks[0].due_date is None
+
+
+def test_add_invalid_due_date_slash_format_fails(runner):
+    """スラッシュ区切りの日付は不正フォーマットとしてエラーになる（要件1.3）"""
+    result = runner.invoke(cli, ["add", "Task", "--due", "2026/07/01"])
+    assert result.exit_code != 0
+    assert "Invalid value" in result.output or "Error" in result.output
+
+
+def test_add_invalid_due_date_wrong_string_fails(runner):
+    """不正な文字列を --due に渡すとエラーになる（要件1.3）"""
+    result = runner.invoke(cli, ["add", "Task", "--due", "not-a-date"])
+    assert result.exit_code != 0
+    assert "Invalid value" in result.output or "Error" in result.output

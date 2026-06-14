@@ -15,7 +15,7 @@
   - `_is_overdue(Task(1, "t", done=False, due_date="2026-06-13"), date(2026, 6, 14))` が `True`、`due_date="2026-06-14"` の場合が `False` を返すこと
   - _Requirements: 3.1, 3.2, 3.3_
 
-- [ ] 2.2 `add` コマンドに `--due` オプションとバリデーションを追加する
+- [x] 2.2 `add` コマンドに `--due` オプションとバリデーションを追加する
   - `@click.option("--due", default=None, metavar="YYYY-MM-DD")` を `add` コマンドに追加する
   - `due` が指定された場合、`datetime.date.fromisoformat(due)` でバリデーションし、`ValueError` 時は `click.BadParameter` を raise する
   - `Task` 生成時に `due_date=due` を渡す

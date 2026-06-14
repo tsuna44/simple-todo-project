@@ -22,11 +22,20 @@ def cli():
 
 @cli.command()
 @click.argument("title")
-def add(title: str):
+@click.option("--due", default=None, metavar="YYYY-MM-DD", help="期限日（YYYY-MM-DD）")
+def add(title: str, due: str | None) -> None:
     """タスクを追加する。"""
+    if due is not None:
+        try:
+            date.fromisoformat(due)
+        except ValueError:
+            raise click.BadParameter(
+                f"'{due}' は有効な日付ではありません。YYYY-MM-DD 形式で入力してください。",
+                param_hint="'--due'",
+            )
     tasks = load()
     new_id = max((t.id for t in tasks), default=0) + 1
-    tasks.append(Task(id=new_id, title=title))
+    tasks.append(Task(id=new_id, title=title, due_date=due))
     save(tasks)
     click.echo(f"Added: [{new_id}] {title}")
 
