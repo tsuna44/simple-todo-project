@@ -23,4 +23,11 @@ def save(tasks: list[Task]) -> None:
     p = _storage_path()
     p.parent.mkdir(parents=True, exist_ok=True)
     with p.open("w") as f:
-        json.dump([vars(t) for t in tasks], f, indent=2, ensure_ascii=False)
+        # None フィールドを除外して保存する（due_date=None のタスクは due_date キーを JSON に含めない）
+        # 条件は `if v is not None`（`if v` ではない）：done=False や title="" 等の falsy 値は除外しない
+        json.dump(
+            [{k: v for k, v in vars(t).items() if v is not None} for t in tasks],
+            f,
+            indent=2,
+            ensure_ascii=False,
+        )
