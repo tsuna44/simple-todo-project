@@ -1,4 +1,5 @@
 import click
+from datetime import date
 from .models import Task
 from .storage import load, save
 
@@ -10,11 +11,20 @@ def cli():
 
 @cli.command()
 @click.argument("title")
-def add(title: str):
+@click.option("--due-date", "due_date", default=None, help="期限日 YYYY-MM-DD")
+def add(title: str, due_date: str | None) -> None:
     """タスクを追加する。"""
+    parsed_due: date | None = None
+    if due_date is not None:
+        try:
+            parsed_due = date.fromisoformat(due_date)
+        except ValueError:
+            raise click.ClickException("期限日は YYYY-MM-DD 形式で指定してください")
+        if parsed_due < date.today():
+            raise click.ClickException("期限日には本日以降の日付を入力してください")
     tasks = load()
     new_id = max((t.id for t in tasks), default=0) + 1
-    tasks.append(Task(id=new_id, title=title))
+    tasks.append(Task(id=new_id, title=title, due_date=parsed_due))
     save(tasks)
     click.echo(f"Added: [{new_id}] {title}")
 

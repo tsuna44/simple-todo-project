@@ -17,7 +17,7 @@
   - _Requirements: 5.1, 5.2_
   - _Boundary: Storage Layer (storage.py)_
 
-- [ ] 2.2 (P) add コマンドに --due-date オプションとバリデーションを追加する
+- [x] 2.2 (P) add コマンドに --due-date オプションとバリデーションを追加する
   - `@click.option("--due-date", "due_date", default=None)` を add コマンドに追加する
   - 日付形式バリデーション: `date.fromisoformat()` で変換できない場合は ClickException を発生させる
   - 過去日付バリデーション: `parsed_due < date.today()` の場合は ClickException を発生させる

@@ -221,3 +221,46 @@ class TestStorageSaveLoadRoundtrip:
         storage_module.save(tasks)
         raw = json.loads(json_path.read_text())
         assert raw[0]["due_date"] == "2026-07-01"
+
+
+# ---------------------------------------------------------------------------
+# CLI Layer — add コマンド --due-date オプション (Task 2.2)
+# REQ 1.1: 有効な将来日付でタスク作成
+# REQ 1.2: 無効な日付形式でエラー
+# REQ 1.3: 過去日付でエラー
+# REQ 1.4: --due-date 省略時もタスク作成可能
+# ---------------------------------------------------------------------------
+
+
+class TestAddDueDateOption:
+    """add コマンドの --due-date オプションのテスト (REQ 1.1, 1.2, 1.3, 1.4)"""
+
+    def test_add_with_valid_future_due_date_succeeds(self, runner):
+        """有効な将来日付を指定してタスクが作成される (REQ 1.1)"""
+        result = runner.invoke(cli, ["add", "タスク", "--due-date", "2026-06-30"])
+        assert result.exit_code == 0
+        assert "Added:" in result.output
+
+    def test_add_with_invalid_date_format_fails(self, runner):
+        """無効な日付形式 (YYYY/MM/DD) を指定するとエラーになる (REQ 1.2)"""
+        result = runner.invoke(cli, ["add", "タスク", "--due-date", "2026/06/30"])
+        assert result.exit_code != 0
+        assert "期限日は YYYY-MM-DD 形式で指定してください" in result.output
+
+    def test_add_with_non_date_string_fails(self, runner):
+        """日付でない文字列を指定するとエラーになる (REQ 1.2)"""
+        result = runner.invoke(cli, ["add", "タスク", "--due-date", "not-a-date"])
+        assert result.exit_code != 0
+        assert "期限日は YYYY-MM-DD 形式で指定してください" in result.output
+
+    def test_add_with_past_due_date_fails(self, runner):
+        """過去日付を指定するとエラーになる (REQ 1.3)"""
+        result = runner.invoke(cli, ["add", "タスク", "--due-date", "2020-01-01"])
+        assert result.exit_code != 0
+        assert "期限日には本日以降の日付を入力してください" in result.output
+
+    def test_add_without_due_date_succeeds(self, runner):
+        """--due-date 省略時もタスクが正常に作成される (REQ 1.4)"""
+        result = runner.invoke(cli, ["add", "期限なしタスク"])
+        assert result.exit_code == 0
+        assert "Added:" in result.output
