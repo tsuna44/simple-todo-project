@@ -449,3 +449,42 @@ class TestOverdueCommand:
         assert result.exit_code == 0
         assert "期限なしタスク" not in result.output
         assert "期限切れのタスクはありません。" in result.output
+
+
+# ---------------------------------------------------------------------------
+# CLI Layer — 後方互換 (Task 3.2)
+# REQ 5.1: due_date キーなし旧データを list してもエラーにならない（CLI 統合）
+# ---------------------------------------------------------------------------
+
+
+class TestBackwardCompatCLI:
+    """due_date キーなし旧データの CLI 統合テスト (REQ 5.1)"""
+
+    def test_list_with_legacy_json_no_due_date_key_succeeds(self, tmp_path, monkeypatch):
+        """due_date キーを持たない旧 JSON を直接書き込み、list がエラーなく表示できる (REQ 5.1)"""
+        json_path = tmp_path / "tasks.json"
+        monkeypatch.setenv("TODO_STORAGE", str(json_path))
+        # due_date キーを含まない旧形式データを直接書き込む
+        json_path.write_text(json.dumps([{"id": 1, "title": "旧タスク", "done": False}]))
+        runner = CliRunner()
+        result = runner.invoke(cli, ["list"])
+        assert result.exit_code == 0
+        assert "旧タスク" in result.output
+        # 期限情報なし → (due: ...) は表示されない
+        assert "(due:" not in result.output
+
+    def test_list_with_multiple_legacy_tasks_no_due_date_key_succeeds(self, tmp_path, monkeypatch):
+        """複数の due_date キーなし旧データを list してもエラーにならない (REQ 5.1)"""
+        json_path = tmp_path / "tasks.json"
+        monkeypatch.setenv("TODO_STORAGE", str(json_path))
+        old_data = [
+            {"id": 1, "title": "旧タスク1", "done": False},
+            {"id": 2, "title": "旧タスク2", "done": True},
+        ]
+        json_path.write_text(json.dumps(old_data))
+        runner = CliRunner()
+        result = runner.invoke(cli, ["list"])
+        assert result.exit_code == 0
+        assert "旧タスク1" in result.output
+        assert "旧タスク2" in result.output
+        assert "[OVERDUE]" not in result.output
