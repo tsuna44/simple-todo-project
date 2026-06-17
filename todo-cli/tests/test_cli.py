@@ -264,3 +264,95 @@ class TestAddDueDateOption:
         result = runner.invoke(cli, ["add", "期限なしタスク"])
         assert result.exit_code == 0
         assert "Added:" in result.output
+
+
+# ---------------------------------------------------------------------------
+# CLI Layer — list コマンド 期限日・期限切れ表示 (Task 2.3)
+# REQ 2.1: 期限日ありタスクに (due: YYYY-MM-DD) を表示する
+# REQ 2.2: 期限日なしタスクは既存フォーマットのまま
+# REQ 2.3: 期限切れ未完了タスクに [OVERDUE] プレフィックスを付与する
+# REQ 3.1: 過去期限・未完了 → [OVERDUE]
+# REQ 3.2: 期限当日 → [OVERDUE] なし
+# REQ 3.3: 完了済みタスクは [OVERDUE] なし
+# ---------------------------------------------------------------------------
+
+
+class TestListDueDateDisplay:
+    """list コマンドの期限日・期限切れ表示テスト (REQ 2.1, 2.2, 2.3, 3.1, 3.2, 3.3)"""
+
+    def test_list_shows_due_date_for_task_with_due_date(self, runner):
+        """期限日ありタスクの行末に (due: YYYY-MM-DD) が表示される (REQ 2.1)"""
+        runner.invoke(cli, ["add", "タスクA", "--due-date", "2026-06-30"])
+        result = runner.invoke(cli, ["list"])
+        assert result.exit_code == 0
+        assert "(due: 2026-06-30)" in result.output
+
+    def test_list_no_due_date_suffix_for_task_without_due_date(self, runner):
+        """期限日なしタスクは (due: ...) が表示されない (REQ 2.2)"""
+        runner.invoke(cli, ["add", "期限なしタスク"])
+        result = runner.invoke(cli, ["list"])
+        assert result.exit_code == 0
+        assert "(due:" not in result.output
+
+    def test_list_shows_overdue_prefix_for_past_due_incomplete_task(self, runner, tmp_path, monkeypatch):
+        """過去期限・未完了タスクに [OVERDUE] が付与される (REQ 2.3, 3.1)"""
+        import json
+        json_path = tmp_path / "tasks.json"
+        monkeypatch.setenv("TODO_STORAGE", str(json_path))
+        # 過去日付のタスクを直接 JSON で書き込む（add は過去日付を拒否するため）
+        json_path.write_text(json.dumps([{"id": 1, "title": "期限切れタスク", "done": False, "due_date": "2026-06-10"}]))
+        result = runner.invoke(cli, ["list"])
+        assert result.exit_code == 0
+        assert "[OVERDUE]" in result.output
+        assert "(due: 2026-06-10)" in result.output
+
+    def test_list_no_overdue_prefix_for_due_today_task(self, runner, tmp_path, monkeypatch):
+        """期限が当日のタスクには [OVERDUE] が付かない (REQ 3.2)"""
+        import json
+        from datetime import date
+        json_path = tmp_path / "tasks.json"
+        monkeypatch.setenv("TODO_STORAGE", str(json_path))
+        today_str = date.today().isoformat()
+        json_path.write_text(json.dumps([{"id": 1, "title": "今日期限", "done": False, "due_date": today_str}]))
+        result = runner.invoke(cli, ["list"])
+        assert result.exit_code == 0
+        assert "[OVERDUE]" not in result.output
+        assert f"(due: {today_str})" in result.output
+
+    def test_list_no_overdue_prefix_for_completed_task_with_past_due(self, runner, tmp_path, monkeypatch):
+        """完了済みタスクは期限が過去でも [OVERDUE] が付かない (REQ 3.3)"""
+        import json
+        json_path = tmp_path / "tasks.json"
+        monkeypatch.setenv("TODO_STORAGE", str(json_path))
+        json_path.write_text(json.dumps([{"id": 1, "title": "完了済み", "done": True, "due_date": "2026-06-10"}]))
+        result = runner.invoke(cli, ["list"])
+        assert result.exit_code == 0
+        assert "[OVERDUE]" not in result.output
+        assert "[x]" in result.output
+        assert "(due: 2026-06-10)" in result.output
+
+    def test_list_full_format_overdue_task(self, runner, tmp_path, monkeypatch):
+        """期限切れタスクのフォーマット: [OVERDUE] [ ] {id}: {title} (due: YYYY-MM-DD) (REQ 2.3)"""
+        import json
+        json_path = tmp_path / "tasks.json"
+        monkeypatch.setenv("TODO_STORAGE", str(json_path))
+        json_path.write_text(json.dumps([{"id": 1, "title": "Overdue Task", "done": False, "due_date": "2026-06-10"}]))
+        result = runner.invoke(cli, ["list"])
+        assert result.exit_code == 0
+        assert "[OVERDUE] [ ] 1: Overdue Task (due: 2026-06-10)" in result.output
+
+    def test_list_full_format_future_due_task(self, runner):
+        """期限内タスクのフォーマット: [ ] {id}: {title} (due: YYYY-MM-DD) (REQ 2.1)"""
+        runner.invoke(cli, ["add", "Future Task", "--due-date", "2026-06-30"])
+        result = runner.invoke(cli, ["list"])
+        assert result.exit_code == 0
+        assert "[ ] 1: Future Task (due: 2026-06-30)" in result.output
+        assert "[OVERDUE]" not in result.output
+
+    def test_list_full_format_no_due_date_task(self, runner):
+        """期限なしタスクのフォーマット: [ ] {id}: {title} (REQ 2.2)"""
+        runner.invoke(cli, ["add", "No Due Task"])
+        result = runner.invoke(cli, ["list"])
+        assert result.exit_code == 0
+        assert "[ ] 1: No Due Task" in result.output
+        assert "(due:" not in result.output

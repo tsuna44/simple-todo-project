@@ -38,7 +38,9 @@ def list_tasks():
         return
     for t in tasks:
         status = "x" if t.done else " "
-        click.echo(f"[{status}] {t.id}: {t.title}")
+        due_suffix = f" (due: {t.due_date.isoformat()})" if t.due_date is not None else ""
+        overdue_prefix = "[OVERDUE] " if t.is_overdue() else ""
+        click.echo(f"{overdue_prefix}[{status}] {t.id}: {t.title}{due_suffix}")
 
 
 @cli.command()

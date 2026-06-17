@@ -25,7 +25,7 @@
   - _Requirements: 1.1, 1.2, 1.3, 1.4_
   - _Boundary: CLI Layer (cli.py - add command)_
 
-- [ ] 2.3 list コマンドに期限日・期限切れマーカーの表示を追加する
+- [x] 2.3 list コマンドに期限日・期限切れマーカーの表示を追加する
   - `t.is_overdue()` が True の未完了タスクに `[OVERDUE]` プレフィックスを付与する
   - 期限日ありタスクの行末に `(due: YYYY-MM-DD)` を追加する（`t.due_date.isoformat()` を使用）
   - 期限日なしタスクは既存フォーマットのまま表示する
