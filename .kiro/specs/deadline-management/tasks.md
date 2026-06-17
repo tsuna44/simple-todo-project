@@ -8,7 +8,7 @@
   - _Requirements: 1.1, 1.4, 2.1, 2.2, 2.3, 3.1, 3.2, 3.3_
 
 - [ ] 2. Core: ストレージと CLI コマンドの期限日対応
-- [ ] 2.1 日付型の保存・読み込みと後方互換処理を実装する
+- [x] 2.1 日付型の保存・読み込みと後方互換処理を実装する
   - `_task_to_dict(task: Task) -> dict` を実装する（`due_date` を `isoformat()` または `null` に変換）
   - `_dict_to_task(data: dict) -> Task` を実装する（`due_date` キーなし旧データは `data.get("due_date")` で `None` として補完）
   - `save()` 内の `vars(t)` を `_task_to_dict(t)` に置き換える

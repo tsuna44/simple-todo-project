@@ -1,8 +1,13 @@
+import json
+import os
 import pytest
 from click.testing import CliRunner
 from datetime import date
+from pathlib import Path
 from todo.cli import cli
 from todo.models import Task
+from todo import storage as storage_module
+from todo.storage import _task_to_dict, _dict_to_task
 
 # ---------------------------------------------------------------------------
 # Task.due_date / Task.is_overdue() — Domain Layer unit tests (Task 1)
@@ -133,3 +138,86 @@ def test_delete_then_add_increments_id(runner):
     assert "Second" in result.output
     assert "Third" in result.output
     assert "First" not in result.output
+
+
+# ---------------------------------------------------------------------------
+# Storage Layer — date serialization / backward-compat (Task 2.1)
+# REQ 5.1: due_date なし旧データのロード
+# REQ 5.2: 期限日の保存・再表示一致
+# ---------------------------------------------------------------------------
+
+
+class TestStorageDateSerialization:
+    """_task_to_dict / _dict_to_task の単体テスト (REQ 5.1, 5.2)"""
+
+    def test_task_to_dict_serializes_due_date_as_isoformat(self):
+        """due_date が date 型のとき isoformat 文字列に変換される (REQ 5.2)"""
+        task = Task(id=1, title="Buy milk", done=False, due_date=date(2026, 6, 30))
+        d = _task_to_dict(task)
+        assert d["due_date"] == "2026-06-30"
+
+    def test_task_to_dict_serializes_none_due_date_as_null(self):
+        """due_date が None のとき null (None) に変換される (REQ 5.2)"""
+        task = Task(id=1, title="Buy milk", done=False, due_date=None)
+        d = _task_to_dict(task)
+        assert d["due_date"] is None
+
+    def test_dict_to_task_parses_isoformat_string_as_date(self):
+        """due_date に ISO 文字列があるとき date 型に変換される (REQ 5.2)"""
+        data = {"id": 1, "title": "Buy milk", "done": False, "due_date": "2026-06-30"}
+        task = _dict_to_task(data)
+        assert task.due_date == date(2026, 6, 30)
+
+    def test_dict_to_task_handles_missing_due_date_key(self):
+        """due_date キーが存在しない旧データは None として補完される (REQ 5.1)"""
+        data = {"id": 1, "title": "Old task", "done": False}
+        task = _dict_to_task(data)
+        assert task.due_date is None
+
+    def test_dict_to_task_handles_null_due_date(self):
+        """due_date が null (None) のとき None として復元される (REQ 5.1, 5.2)"""
+        data = {"id": 1, "title": "Buy milk", "done": False, "due_date": None}
+        task = _dict_to_task(data)
+        assert task.due_date is None
+
+
+class TestStorageSaveLoadRoundtrip:
+    """save → load でのラウンドトリップ (REQ 5.2) と旧データ互換 (REQ 5.1)"""
+
+    def test_save_load_roundtrip_preserves_due_date(self, tmp_path, monkeypatch):
+        """due_date ありタスクを save → load したとき同じ date 値で復元できる (REQ 5.2)"""
+        monkeypatch.setenv("TODO_STORAGE", str(tmp_path / "tasks.json"))
+        tasks = [Task(id=1, title="Do something", done=False, due_date=date(2026, 6, 30))]
+        storage_module.save(tasks)
+        loaded = storage_module.load()
+        assert len(loaded) == 1
+        assert loaded[0].due_date == date(2026, 6, 30)
+
+    def test_save_load_roundtrip_preserves_none_due_date(self, tmp_path, monkeypatch):
+        """due_date なしタスクを save → load したとき due_date が None のまま復元できる"""
+        monkeypatch.setenv("TODO_STORAGE", str(tmp_path / "tasks.json"))
+        tasks = [Task(id=1, title="No deadline", done=False, due_date=None)]
+        storage_module.save(tasks)
+        loaded = storage_module.load()
+        assert len(loaded) == 1
+        assert loaded[0].due_date is None
+
+    def test_load_handles_old_json_without_due_date_key(self, tmp_path, monkeypatch):
+        """due_date キーを持たない旧 JSON ファイルも正常にロードできる (REQ 5.1)"""
+        json_path = tmp_path / "tasks.json"
+        monkeypatch.setenv("TODO_STORAGE", str(json_path))
+        old_data = [{"id": 1, "title": "Legacy task", "done": False}]
+        json_path.write_text(json.dumps(old_data))
+        loaded = storage_module.load()
+        assert len(loaded) == 1
+        assert loaded[0].due_date is None
+        assert loaded[0].title == "Legacy task"
+
+    def test_saved_json_stores_due_date_as_string(self, tmp_path, monkeypatch):
+        """save 後の JSON ファイル内の due_date が文字列形式で格納される (REQ 5.2)"""
+        json_path = tmp_path / "tasks.json"
+        monkeypatch.setenv("TODO_STORAGE", str(json_path))
+        tasks = [Task(id=1, title="String check", done=False, due_date=date(2026, 7, 1))]
+        storage_module.save(tasks)
+        raw = json.loads(json_path.read_text())
+        assert raw[0]["due_date"] == "2026-07-01"
