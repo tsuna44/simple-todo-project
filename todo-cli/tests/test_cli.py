@@ -259,6 +259,13 @@ class TestAddDueDateOption:
         assert result.exit_code != 0
         assert "期限日には本日以降の日付を入力してください" in result.output
 
+    def test_add_with_valid_future_due_date_output_contains_due_date(self, runner):
+        """有効な将来日付でタスク作成後、list 出力に期限日が含まれることを確認する (REQ 1.1)"""
+        runner.invoke(cli, ["add", "締切タスク", "--due-date", "2026-06-30"])
+        result = runner.invoke(cli, ["list"])
+        assert result.exit_code == 0
+        assert "2026-06-30" in result.output
+
     def test_add_without_due_date_succeeds(self, runner):
         """--due-date 省略時もタスクが正常に作成される (REQ 1.4)"""
         result = runner.invoke(cli, ["add", "期限なしタスク"])
