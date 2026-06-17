@@ -1,6 +1,61 @@
 import pytest
 from click.testing import CliRunner
+from datetime import date
 from todo.cli import cli
+from todo.models import Task
+
+# ---------------------------------------------------------------------------
+# Task.due_date / Task.is_overdue() — Domain Layer unit tests (Task 1)
+# ---------------------------------------------------------------------------
+
+
+class TestTaskDueDateField:
+    """due_date フィールドが存在しデフォルト None であることを確認する (REQ 1.1, 1.4)"""
+
+    def test_due_date_field_defaults_to_none(self):
+        task = Task(id=1, title="X")
+        assert task.due_date is None
+
+    def test_due_date_field_accepts_date_value(self):
+        d = date(2026, 6, 30)
+        task = Task(id=1, title="X", due_date=d)
+        assert task.due_date == d
+
+
+class TestTaskIsOverdue:
+    """is_overdue() の境界条件テスト (REQ 3.1, 3.2, 3.3, 2.1, 2.2, 2.3)"""
+
+    def test_is_overdue_returns_true_when_past_due_and_not_done(self):
+        """期限が過去かつ未完了 → True (REQ 3.1)"""
+        task = Task(id=1, title="X", due_date=date(2026, 6, 15))
+        assert task.is_overdue(today=date(2026, 6, 18)) is True
+
+    def test_is_overdue_returns_false_when_done(self):
+        """完了済みタスクは期限が過去でも False (REQ 3.3)"""
+        task = Task(id=1, title="X", done=True, due_date=date(2026, 6, 15))
+        assert task.is_overdue(today=date(2026, 6, 18)) is False
+
+    def test_is_overdue_returns_false_when_due_date_is_today(self):
+        """期限が当日 → False（期限切れ扱いなし）(REQ 3.2)"""
+        today = date(2026, 6, 18)
+        task = Task(id=1, title="X", due_date=today)
+        assert task.is_overdue(today=today) is False
+
+    def test_is_overdue_returns_false_when_due_date_is_future(self):
+        """期限が将来 → False"""
+        task = Task(id=1, title="X", due_date=date(2026, 6, 20))
+        assert task.is_overdue(today=date(2026, 6, 18)) is False
+
+    def test_is_overdue_returns_false_when_due_date_is_none(self):
+        """期限未設定 → False (REQ 2.2)"""
+        task = Task(id=1, title="X")
+        assert task.is_overdue(today=date(2026, 6, 18)) is False
+
+    def test_is_overdue_uses_date_today_when_today_not_provided(self):
+        """today 未指定時は date.today() を使う"""
+        # 未来の期限日なら常に False
+        task = Task(id=1, title="X", due_date=date(2099, 12, 31))
+        assert task.is_overdue() is False
 
 
 @pytest.fixture
