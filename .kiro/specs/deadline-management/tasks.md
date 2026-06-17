@@ -33,7 +33,7 @@
   - _Requirements: 2.1, 2.2, 2.3, 3.1, 3.2, 3.3_
   - _Boundary: CLI Layer (cli.py - list_tasks command)_
 
-- [ ] 2.4 overdue コマンドを追加する
+- [x] 2.4 overdue コマンドを追加する
   - `@cli.command()` で `overdue` コマンドを新規定義する
   - `[t for t in tasks if t.is_overdue()]` で期限切れタスクをフィルタリングして一覧表示する
   - 期限切れタスクが存在しない場合は「期限切れのタスクはありません。」を表示する（exit_code=0）

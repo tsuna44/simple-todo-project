@@ -67,3 +67,15 @@ def delete(task_id: int):
         raise click.ClickException(f"Task {task_id} not found.")
     save(new_tasks)
     click.echo(f"Deleted task {task_id}.")
+
+
+@cli.command()
+def overdue() -> None:
+    """期限切れ（due_date < today かつ done=False）のタスクを一覧表示する。"""
+    tasks = load()
+    overdue_tasks = [t for t in tasks if t.is_overdue()]
+    if not overdue_tasks:
+        click.echo("期限切れのタスクはありません。")
+        return
+    for t in overdue_tasks:
+        click.echo(f"[OVERDUE] [ ] {t.id}: {t.title} (due: {t.due_date})")

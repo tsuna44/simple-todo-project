@@ -356,3 +356,89 @@ class TestListDueDateDisplay:
         assert result.exit_code == 0
         assert "[ ] 1: No Due Task" in result.output
         assert "(due:" not in result.output
+
+
+# ---------------------------------------------------------------------------
+# CLI Layer — overdue コマンド (Task 2.4)
+# REQ 4.1: 期限切れタスクのみを一覧表示する
+# REQ 4.2: 期限切れタスクが存在しない場合はメッセージを表示する
+# ---------------------------------------------------------------------------
+
+
+class TestOverdueCommand:
+    """overdue コマンドのテスト (REQ 4.1, 4.2)"""
+
+    def test_overdue_no_tasks_shows_message(self, runner):
+        """期限切れタスクが存在しない場合は案内メッセージを表示し exit_code=0 (REQ 4.2)"""
+        result = runner.invoke(cli, ["overdue"])
+        assert result.exit_code == 0
+        assert "期限切れのタスクはありません。" in result.output
+
+    def test_overdue_with_only_future_tasks_shows_message(self, runner):
+        """期限内タスクのみの場合も案内メッセージを表示する (REQ 4.2)"""
+        runner.invoke(cli, ["add", "Future Task", "--due-date", "2026-06-30"])
+        result = runner.invoke(cli, ["overdue"])
+        assert result.exit_code == 0
+        assert "期限切れのタスくはありません。" not in result.output or "期限切れのタスクはありません。" in result.output
+
+    def test_overdue_shows_overdue_tasks(self, runner, tmp_path, monkeypatch):
+        """期限切れ未完了タスクが一覧表示される (REQ 4.1)"""
+        import json
+        json_path = tmp_path / "tasks.json"
+        monkeypatch.setenv("TODO_STORAGE", str(json_path))
+        json_path.write_text(json.dumps([
+            {"id": 1, "title": "期限切れタスク", "done": False, "due_date": "2026-06-10"}
+        ]))
+        result = runner.invoke(cli, ["overdue"])
+        assert result.exit_code == 0
+        assert "[OVERDUE]" in result.output
+        assert "期限切れタスク" in result.output
+        assert "(due: 2026-06-10)" in result.output
+
+    def test_overdue_excludes_future_tasks(self, runner, tmp_path, monkeypatch):
+        """期限内タスクは overdue コマンドの出力に含まれない (REQ 4.1)"""
+        import json
+        json_path = tmp_path / "tasks.json"
+        monkeypatch.setenv("TODO_STORAGE", str(json_path))
+        json_path.write_text(json.dumps([
+            {"id": 1, "title": "期限切れタスク", "done": False, "due_date": "2026-06-10"},
+            {"id": 2, "title": "期限内タスク", "done": False, "due_date": "2026-06-30"},
+        ]))
+        result = runner.invoke(cli, ["overdue"])
+        assert result.exit_code == 0
+        assert "期限切れタスク" in result.output
+        assert "期限内タスク" not in result.output
+
+    def test_overdue_excludes_completed_tasks(self, runner, tmp_path, monkeypatch):
+        """完了済みタスクは期限が過去でも overdue コマンドの出力に含まれない (REQ 4.1)"""
+        import json
+        json_path = tmp_path / "tasks.json"
+        monkeypatch.setenv("TODO_STORAGE", str(json_path))
+        json_path.write_text(json.dumps([
+            {"id": 1, "title": "完了済み期限切れ", "done": True, "due_date": "2026-06-10"},
+            {"id": 2, "title": "未完了期限切れ", "done": False, "due_date": "2026-06-10"},
+        ]))
+        result = runner.invoke(cli, ["overdue"])
+        assert result.exit_code == 0
+        assert "完了済み期限切れ" not in result.output
+        assert "未完了期限切れ" in result.output
+
+    def test_overdue_full_format(self, runner, tmp_path, monkeypatch):
+        """overdue コマンドの出力フォーマット: [OVERDUE] [ ] {id}: {title} (due: YYYY-MM-DD) (REQ 4.1)"""
+        import json
+        json_path = tmp_path / "tasks.json"
+        monkeypatch.setenv("TODO_STORAGE", str(json_path))
+        json_path.write_text(json.dumps([
+            {"id": 1, "title": "Format Task", "done": False, "due_date": "2026-06-10"}
+        ]))
+        result = runner.invoke(cli, ["overdue"])
+        assert result.exit_code == 0
+        assert "[OVERDUE] [ ] 1: Format Task (due: 2026-06-10)" in result.output
+
+    def test_overdue_excludes_no_due_date_tasks(self, runner):
+        """期限未設定タスクは overdue コマンドの出力に含まれない (REQ 4.1)"""
+        runner.invoke(cli, ["add", "期限なしタスク"])
+        result = runner.invoke(cli, ["overdue"])
+        assert result.exit_code == 0
+        assert "期限なしタスク" not in result.output
+        assert "期限切れのタスクはありません。" in result.output
